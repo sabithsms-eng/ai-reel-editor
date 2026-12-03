@@ -1,0 +1,1257 @@
+<title>AI Reel Editor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+
+<style>
+/* Layout: sidebar nav + main content area, card-based dashboard */
+:root {
+  --bg: #0f1117;
+  --bg2: #161b27;
+  --bg3: #1e2638;
+  --border: #2a3347;
+  --fg: #e8edf5;
+  --fg2: #8b95a8;
+  --fg3: #5a6478;
+  --accent: #6c63ff;
+  --accent2: #9b93ff;
+  --accent-bg: rgba(108,99,255,0.12);
+  --green: #22c55e;
+  --green-bg: rgba(34,197,94,0.12);
+  --yellow: #f59e0b;
+  --yellow-bg: rgba(245,158,11,0.12);
+  --red: #ef4444;
+  --red-bg: rgba(239,68,68,0.12);
+  --radius: 12px;
+  --radius-sm: 8px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f5f7fb;
+    --bg2: #ffffff;
+    --bg3: #eef1f8;
+    --border: #dde2ef;
+    --fg: #111827;
+    --fg2: #4b5568;
+    --fg3: #9ca3af;
+    --accent: #5b52ee;
+    --accent2: #7b74f5;
+    --accent-bg: rgba(91,82,238,0.08);
+    --green: #16a34a;
+    --green-bg: rgba(22,163,74,0.08);
+    --yellow: #d97706;
+    --yellow-bg: rgba(217,119,6,0.08);
+    --red: #dc2626;
+    --red-bg: rgba(220,38,38,0.08);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f5f7fb; --bg2: #ffffff; --bg3: #eef1f8; --border: #dde2ef;
+  --fg: #111827; --fg2: #4b5568; --fg3: #9ca3af;
+  --accent: #5b52ee; --accent2: #7b74f5; --accent-bg: rgba(91,82,238,0.08);
+  --green: #16a34a; --green-bg: rgba(22,163,74,0.08);
+  --yellow: #d97706; --yellow-bg: rgba(217,119,6,0.08);
+  --red: #dc2626; --red-bg: rgba(220,38,38,0.08);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-left: max(0px, env(safe-area-inset-left, 0px));
+  padding-right: max(0px, env(safe-area-inset-right, 0px));
+}
+
+/* ── App Shell ── */
+.app { display: flex; min-height: 100vh; }
+
+/* ── Sidebar ── */
+.sidebar {
+  width: 240px;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 0;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 10;
+  transition: transform 0.3s ease;
+}
+.sidebar-logo {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 20px 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.logo-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), #a855f7);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.logo-text { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; }
+.logo-text span { color: var(--accent2); }
+
+.nav-section { padding: 0 12px 8px; }
+.nav-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
+  color: var(--fg3); text-transform: uppercase;
+  padding: 0 8px 8px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: var(--radius-sm);
+  cursor: pointer; color: var(--fg2); font-size: 14px; font-weight: 500;
+  transition: background 0.15s, color 0.15s;
+  border: none; background: none; width: 100%; text-align: left;
+}
+.nav-item:hover { background: var(--bg3); color: var(--fg); }
+.nav-item.active { background: var(--accent-bg); color: var(--accent2); }
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+.nav-item .badge {
+  margin-left: auto; background: var(--accent); color: white;
+  font-size: 10px; padding: 1px 6px; border-radius: 999px; font-weight: 600;
+}
+
+.sidebar-footer {
+  margin-top: auto; padding: 16px 12px 0;
+  border-top: 1px solid var(--border);
+}
+.omniroute-status {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px; border-radius: var(--radius-sm);
+  background: var(--bg3); font-size: 12px;
+}
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--yellow); flex-shrink: 0;
+  box-shadow: 0 0 6px var(--yellow);
+}
+.status-dot.connected { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.status-text { color: var(--fg2); flex: 1; }
+.status-text strong { display: block; color: var(--fg); font-size: 11px; }
+
+/* ── Main ── */
+.main {
+  margin-left: 240px;
+  flex: 1;
+  padding: 28px max(24px, env(safe-area-inset-right, 0px)) 40px max(24px, env(safe-area-inset-left, 0px));
+  min-width: 0;
+}
+
+/* ── Top bar ── */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 28px; gap: 16px;
+}
+.topbar-left h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px; font-weight: 700;
+}
+.topbar-left p { color: var(--fg2); font-size: 13px; margin-top: 2px; }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 16px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  border: none; transition: all 0.15s; font-family: inherit;
+}
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: var(--accent2); }
+.btn-ghost { background: var(--bg3); color: var(--fg); border: 1px solid var(--border); }
+.btn-ghost:hover { background: var(--border); }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+
+/* ── Stats Row ── */
+.stats-row {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px 18px;
+}
+.stat-label { font-size: 11px; color: var(--fg3); font-weight: 600;
+  letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px; }
+.stat-value { font-family: 'Space Grotesk', sans-serif; font-size: 26px;
+  font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-sub { font-size: 11px; color: var(--fg3); margin-top: 2px; }
+.stat-change { font-size: 11px; margin-top: 2px; }
+.up { color: var(--green); } .down { color: var(--red); }
+
+/* ── Grid Layout ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+.grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 20px; }
+
+/* ── Cards ── */
+.card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 18px; border-bottom: 1px solid var(--border);
+}
+.card-title { font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600; font-size: 14px; }
+.card-body { padding: 18px; }
+
+/* ── Tabs ── */
+.tabs { display: flex; gap: 2px; padding: 4px;
+  background: var(--bg3); border-radius: var(--radius-sm);
+  margin-bottom: 20px; }
+.tab {
+  flex: 1; padding: 8px 12px; border-radius: 6px;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  color: var(--fg2); border: none; background: none;
+  transition: all 0.15s; font-family: inherit; text-align: center;
+}
+.tab.active { background: var(--bg2); color: var(--fg);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
+
+/* ── Upload Zone ── */
+.upload-zone {
+  border: 2px dashed var(--border); border-radius: var(--radius);
+  padding: 36px 20px; text-align: center; cursor: pointer;
+  transition: all 0.2s; background: var(--bg3);
+}
+.upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: var(--accent-bg); }
+.upload-icon { font-size: 32px; margin-bottom: 10px; }
+.upload-title { font-weight: 600; margin-bottom: 4px; }
+.upload-sub { font-size: 12px; color: var(--fg2); }
+.upload-formats { font-size: 11px; color: var(--fg3); margin-top: 8px; }
+
+/* ── Video List ── */
+.video-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.video-item:last-child { border-bottom: none; }
+.video-thumb {
+  width: 52px; height: 52px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent-bg), var(--bg3));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0; position: relative;
+}
+.video-dur {
+  position: absolute; bottom: 2px; right: 4px;
+  font-size: 9px; font-weight: 700; color: white;
+  background: rgba(0,0,0,0.6); padding: 1px 3px; border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.video-info { flex: 1; min-width: 0; }
+.video-name { font-size: 13px; font-weight: 500; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.video-meta { font-size: 11px; color: var(--fg3); margin-top: 2px; }
+.video-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+/* ── Status Chips ── */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600;
+}
+.chip-green { background: var(--green-bg); color: var(--green); }
+.chip-yellow { background: var(--yellow-bg); color: var(--yellow); }
+.chip-purple { background: var(--accent-bg); color: var(--accent2); }
+.chip-red { background: var(--red-bg); color: var(--red); }
+
+/* ── AI Tools Panel ── */
+.ai-tools { display: flex; flex-direction: column; gap: 10px; }
+.ai-tool {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px; border-radius: var(--radius-sm);
+  background: var(--bg3); border: 1px solid var(--border);
+  cursor: pointer; transition: all 0.15s;
+}
+.ai-tool:hover { border-color: var(--accent); background: var(--accent-bg); }
+.ai-tool .tool-icon {
+  font-size: 20px; width: 36px; height: 36px;
+  background: var(--bg2); border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.tool-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.tool-desc { font-size: 11px; color: var(--fg2); line-height: 1.4; }
+.tool-lang { font-size: 10px; color: var(--accent2); font-weight: 600; margin-top: 4px; }
+
+/* ── Script Generator ── */
+.script-form { display: flex; flex-direction: column; gap: 12px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+label { font-size: 12px; font-weight: 600; color: var(--fg2); }
+input, textarea, select {
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--fg); padding: 9px 12px; border-radius: var(--radius-sm);
+  font-size: 13px; font-family: inherit; transition: border-color 0.15s;
+  outline: none;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+select option { background: var(--bg2); }
+.lang-toggle { display: flex; gap: 6px; }
+.lang-btn {
+  padding: 5px 12px; border-radius: 999px; font-size: 11px;
+  font-weight: 600; cursor: pointer; border: 1px solid var(--border);
+  background: var(--bg3); color: var(--fg2); transition: all 0.15s;
+  font-family: inherit;
+}
+.lang-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+/* ── Generated Script ── */
+.script-output {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 14px;
+  font-size: 13px; line-height: 1.6; color: var(--fg);
+  display: none; margin-top: 4px;
+}
+.script-output.show { display: block; }
+.script-output .scene { margin-bottom: 10px; }
+.scene-label { font-size: 10px; font-weight: 700; color: var(--accent2);
+  letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 2px; }
+
+/* ── OmniRoute Config ── */
+.config-form { display: flex; flex-direction: column; gap: 14px; }
+.config-row { display: flex; gap: 10px; }
+.config-row input { flex: 1; }
+.model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.model-option {
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--bg3);
+  cursor: pointer; transition: all 0.15s;
+}
+.model-option:hover, .model-option.selected {
+  border-color: var(--accent); background: var(--accent-bg);
+}
+.model-name { font-size: 12px; font-weight: 600; }
+.model-info { font-size: 10px; color: var(--fg3); margin-top: 1px; }
+.model-free { font-size: 9px; color: var(--green); font-weight: 700; margin-top: 2px; }
+
+/* ── Progress bar ── */
+.progress { background: var(--bg3); border-radius: 999px; height: 4px; overflow: hidden; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), #a855f7);
+  border-radius: 999px; transition: width 0.4s ease; }
+
+/* ── Caption Preview ── */
+.caption-preview {
+  position: relative; background: #000; border-radius: var(--radius-sm);
+  aspect-ratio: 9/16; max-width: 160px; overflow: hidden;
+  display: flex; align-items: flex-end; justify-content: center; padding: 12px;
+}
+.caption-bg { position: absolute; inset: 0;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  display: flex; align-items: center; justify-content: center; font-size: 36px; }
+.caption-text {
+  position: relative; z-index: 1; text-align: center;
+  font-size: 11px; font-weight: 700; color: white; line-height: 1.4;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+  background: rgba(0,0,0,0.5); padding: 6px 8px; border-radius: 6px;
+}
+
+/* ── Hamburger ── */
+.hamburger {
+  display: none; padding: 8px; cursor: pointer;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--fg); font-size: 18px;
+}
+
+/* ── Overlay ── */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6); z-index: 9;
+}
+.overlay.show { display: block; }
+
+/* ── Loading Spinner ── */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+  width: 16px; height: 16px; border: 2px solid var(--accent-bg);
+  border-top-color: var(--accent); border-radius: 50%;
+  animation: spin 0.7s linear infinite; display: inline-block;
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); box-shadow: 4px 0 24px rgba(0,0,0,0.3); }
+  .main { margin-left: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .hamburger { display: flex; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .model-grid { grid-template-columns: 1fr; }
+  .config-row { flex-direction: column; }
+}
+@media (max-width: 480px) {
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .topbar { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+</style>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🎬</div>
+      <div class="logo-text">Reel<span>AI</span></div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">ഡാഷ്ബോർഡ്</div>
+      <button class="nav-item active" onclick="showPage('dashboard',this)">
+        <span class="icon">📊</span> ഡാഷ്ബോർഡ്
+      </button>
+      <button class="nav-item" onclick="showPage('upload',this)">
+        <span class="icon">📤</span> വീഡിയോ അപ്‌ലോഡ്
+      </button>
+      <button class="nav-item" onclick="showPage('captions',this)">
+        <span class="icon">💬</span> ക്യാപ്ഷൻ
+        <span class="badge">AI</span>
+      </button>
+    </div>
+
+    <div class="nav-section" style="margin-top:8px">
+      <div class="nav-label">AI ടൂൾസ്</div>
+      <button class="nav-item" onclick="showPage('script',this)">
+        <span class="icon">✍️</span> സ്ക്രിപ്റ്റ് ജനറേറ്റർ
+      </button>
+      <button class="nav-item" onclick="showPage('trim',this)">
+        <span class="icon">✂️</span> സ്മാർട്ട് ട്രിം
+      </button>
+      <button class="nav-item" onclick="showPage('music',this)">
+        <span class="icon">🎵</span> മ്യൂസിക് നിർദ്ദേശം
+      </button>
+    </div>
+
+    <div class="nav-section" style="margin-top:8px">
+      <div class="nav-label">സെറ്റിംഗ്സ്</div>
+      <button class="nav-item" onclick="showPage('omniroute',this)">
+        <span class="icon">⚡</span> OmniRoute
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="omniroute-status">
+        <div class="status-dot" id="statusDot"></div>
+        <div class="status-text">
+          <strong id="statusTitle">OmniRoute</strong>
+          <span id="statusMsg">കണക്ട് ചെയ്തിട്ടില്ല</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+  <!-- Main -->
+  <main class="main">
+    <!-- Topbar -->
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-left">
+          <h1 id="pageTitle">ഡാഷ്ബോർഡ്</h1>
+          <p id="pageSubtitle">നിങ്ങളുടെ AI Reel Editor</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="showPage('omniroute', document.querySelector('.nav-item:last-of-type'))">⚡ OmniRoute</button>
+        <button class="btn btn-primary btn-sm" onclick="showPage('upload', null)">+ പുതിയ വീഡിയോ</button>
+      </div>
+    </div>
+
+    <!-- ═══ DASHBOARD PAGE ═══ -->
+    <div id="page-dashboard">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">ആകെ വീഡിയോകൾ</div>
+          <div class="stat-value">12</div>
+          <div class="stat-sub stat-change up">↑ ഈ ആഴ്ച 3 പുതിയത്</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">AI ജോലികൾ</div>
+          <div class="stat-value">47</div>
+          <div class="stat-sub stat-change up">↑ 94% വിജയം</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">ടോക്കൺ ഉപയോഗം</div>
+          <div class="stat-value" style="font-size:20px">1.2M</div>
+          <div class="stat-sub">1.51B-ൽ നിന്ന്</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">ഇന്ന് സംരക്ഷിച്ചത്</div>
+          <div class="stat-value" style="color:var(--green)">₹0</div>
+          <div class="stat-sub stat-change up">Free tier!</div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <!-- Recent Videos -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📹 സമീപകാല വീഡിയോകൾ</span>
+            <button class="btn btn-ghost btn-sm" onclick="showPage('upload',null)">+ Add</button>
+          </div>
+          <div class="card-body">
+            <div class="video-item">
+              <div class="video-thumb">🌅<div class="video-dur">0:32</div></div>
+              <div class="video-info">
+                <div class="video-name">Kerala Sunrise Reel.mp4</div>
+                <div class="video-meta">നവംബർ 28 · 42MB</div>
+                <span class="chip chip-green">✓ ക്യാപ്ഷൻ ചേർത്തു</span>
+              </div>
+              <div class="video-actions">
+                <button class="btn btn-ghost btn-sm" onclick="showPage('captions',null)">✏️</button>
+              </div>
+            </div>
+            <div class="video-item">
+              <div class="video-thumb">🍛<div class="video-dur">1:04</div></div>
+              <div class="video-info">
+                <div class="video-name">Biriyani Recipe Short.mp4</div>
+                <div class="video-meta">നവംബർ 25 · 78MB</div>
+                <span class="chip chip-yellow">⏳ Processing</span>
+              </div>
+              <div class="video-actions">
+                <button class="btn btn-ghost btn-sm">▶️</button>
+              </div>
+            </div>
+            <div class="video-item">
+              <div class="video-thumb">🎭<div class="video-dur">0:18</div></div>
+              <div class="video-info">
+                <div class="video-name">Dance Reel Final.mp4</div>
+                <div class="video-meta">നവംബർ 22 · 55MB</div>
+                <span class="chip chip-purple">🎵 Music Added</span>
+              </div>
+              <div class="video-actions">
+                <button class="btn btn-ghost btn-sm">▶️</button>
+              </div>
+            </div>
+            <div class="video-item">
+              <div class="video-thumb">🏔️<div class="video-dur">0:45</div></div>
+              <div class="video-info">
+                <div class="video-name">Munnar Travel Vlog.mp4</div>
+                <div class="video-meta">നവംബർ 20 · 95MB</div>
+                <span class="chip chip-green">✓ Ready</span>
+              </div>
+              <div class="video-actions">
+                <button class="btn btn-ghost btn-sm">▶️</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Tools Quick Access -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">⚡ AI ടൂൾസ്</span>
+          </div>
+          <div class="card-body">
+            <div class="ai-tools">
+              <div class="ai-tool" onclick="showPage('captions',null)">
+                <div class="tool-icon">💬</div>
+                <div>
+                  <div class="tool-name">Auto Captions</div>
+                  <div class="tool-desc">AI ഉപയോഗിച്ച് Malayalam/English subtitles ഉണ്ടാക്കുക</div>
+                  <div class="tool-lang">🇮🇳 Malayalam • English</div>
+                </div>
+              </div>
+              <div class="ai-tool" onclick="showPage('script',null)">
+                <div class="tool-icon">✍️</div>
+                <div>
+                  <div class="tool-name">Script Generator</div>
+                  <div class="tool-desc">Topic കൊടുത്താൽ Reel script ഉണ്ടാക്കും</div>
+                  <div class="tool-lang">🇮🇳 Malayalam • English</div>
+                </div>
+              </div>
+              <div class="ai-tool" onclick="showPage('music',null)">
+                <div class="tool-icon">🎵</div>
+                <div>
+                  <div class="tool-name">Music Suggestion</div>
+                  <div class="tool-desc">Video mood-നനുസരിച്ച് music recommend</div>
+                  <div class="tool-lang">AI-powered</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Token Usage -->
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header">
+          <span class="card-title">📊 OmniRoute ടോക്കൺ ഉപയോഗം</span>
+          <span class="chip chip-green">Free Tier</span>
+        </div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+            <div>
+              <div style="font-size:11px;color:var(--fg3);margin-bottom:6px">Gemini (ഈ മാസം)</div>
+              <div class="progress"><div class="progress-bar" style="width:8%"></div></div>
+              <div style="font-size:11px;color:var(--fg2);margin-top:4px;font-variant-numeric:tabular-nums">4.8M / 60M</div>
+            </div>
+            <div>
+              <div style="font-size:11px;color:var(--fg3);margin-bottom:6px">Mistral (ഈ മാസം)</div>
+              <div class="progress"><div class="progress-bar" style="width:3%"></div></div>
+              <div style="font-size:11px;color:var(--fg2);margin-top:4px;font-variant-numeric:tabular-nums">30K / 1B</div>
+            </div>
+            <div>
+              <div style="font-size:11px;color:var(--fg3);margin-bottom:6px">LLM7 (ഈ മാസം)</div>
+              <div class="progress"><div class="progress-bar" style="width:5%"></div></div>
+              <div style="font-size:11px;color:var(--fg2);margin-top:4px;font-variant-numeric:tabular-nums">7.5M / 150M</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ UPLOAD PAGE ═══ -->
+    <div id="page-upload" hidden>
+      <div class="card">
+        <div class="card-header"><span class="card-title">📤 വീഡിയോ അപ്‌ലോഡ്</span></div>
+        <div class="card-body">
+          <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()"
+            ondragover="event.preventDefault();this.classList.add('drag')"
+            ondragleave="this.classList.remove('drag')"
+            ondrop="handleDrop(event)">
+            <div class="upload-icon">🎬</div>
+            <div class="upload-title">വീഡിയോ ഇവിടെ ഇടുക</div>
+            <div class="upload-sub">അല്ലെങ്കിൽ ക്ലിക്ക് ചെയ്ത് തിരഞ്ഞെടുക്കുക</div>
+            <div class="upload-formats">MP4, MOV, AVI, MKV • Max 500MB</div>
+          </div>
+          <input type="file" id="fileInput" accept="video/*" hidden onchange="handleFileSelect(event)">
+          <div id="uploadProgress" hidden style="margin-top:16px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
+              <span id="uploadFileName">video.mp4</span>
+              <span id="uploadPct">0%</span>
+            </div>
+            <div class="progress"><div class="progress-bar" id="uploadBar" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px" class="card">
+        <div class="card-header"><span class="card-title">⚙️ AI Processing Options</span></div>
+        <div class="card-body">
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px">
+              <input type="checkbox" checked style="accent-color:var(--accent);width:16px;height:16px"> Auto Captions Generate ചെയ്യണോ?
+            </label>
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px">
+              <input type="checkbox" checked style="accent-color:var(--accent);width:16px;height:16px"> Smart Trim suggest ചെയ്യണോ?
+            </label>
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px">
+              <input type="checkbox" style="accent-color:var(--accent);width:16px;height:16px"> Music suggestion വേണോ?
+            </label>
+            <div class="form-group" style="margin-top:4px">
+              <label>ഭാഷ / Language</label>
+              <select>
+                <option>Malayalam (മലയാളം)</option>
+                <option>English</option>
+                <option>Malayalam + English (Bilingual)</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width:100%;margin-top:16px;justify-content:center" onclick="simulateUpload()">
+            🚀 Upload & Process
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ CAPTIONS PAGE ═══ -->
+    <div id="page-captions" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">💬 Caption Generator</span>
+            <span class="chip chip-purple">OmniRoute AI</span>
+          </div>
+          <div class="card-body">
+            <div class="script-form">
+              <div class="form-group">
+                <label>Video തിരഞ്ഞെടുക്കുക</label>
+                <select>
+                  <option>Kerala Sunrise Reel.mp4 (0:32)</option>
+                  <option>Biriyani Recipe Short.mp4 (1:04)</option>
+                  <option>Dance Reel Final.mp4 (0:18)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Caption ഭാഷ</label>
+                <div class="lang-toggle">
+                  <button class="lang-btn active" onclick="toggleLang(this)">മലയാളം</button>
+                  <button class="lang-btn" onclick="toggleLang(this)">English</button>
+                  <button class="lang-btn" onclick="toggleLang(this)">Bilingual</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Style</label>
+                <select>
+                  <option>Standard (Normal)</option>
+                  <option>Bold (Reels style)</option>
+                  <option>Minimal</option>
+                  <option>Animated (Word-by-word)</option>
+                </select>
+              </div>
+              <button class="btn btn-primary" style="justify-content:center" onclick="generateCaptions()">
+                <span id="captionBtnText">✨ Captions Generate ചെയ്യുക</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">👁️ Preview</span></div>
+          <div class="card-body" style="display:flex;flex-direction:column;align-items:center;gap:16px">
+            <div class="caption-preview">
+              <div class="caption-bg">🌅</div>
+              <div class="caption-text" id="captionPreviewText">
+                കേരളത്തിലെ<br>സൂര്യോദയം
+              </div>
+            </div>
+            <div id="captionResult" style="width:100%;display:none">
+              <div style="font-size:11px;color:var(--fg3);margin-bottom:8px;font-weight:600">GENERATED CAPTIONS</div>
+              <div style="font-size:12px;line-height:1.8;background:var(--bg3);padding:12px;border-radius:8px" id="captionLines"></div>
+              <div style="display:flex;gap:8px;margin-top:10px">
+                <button class="btn btn-primary btn-sm" style="flex:1;justify-content:center">💾 Save</button>
+                <button class="btn btn-ghost btn-sm" onclick="copyCaptions()">📋 Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ SCRIPT GENERATOR PAGE ═══ -->
+    <div id="page-script" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">✍️ Script Generator</span>
+            <span class="chip chip-purple">OmniRoute AI</span>
+          </div>
+          <div class="card-body">
+            <div class="script-form">
+              <div class="form-group">
+                <label>Reel Topic / വിഷയം</label>
+                <input type="text" id="scriptTopic" placeholder="ഉദാ: Kerala food, Travel tips, Dance..." />
+              </div>
+              <div class="form-group">
+                <label>Duration / ദൈർഘ്യം</label>
+                <select id="scriptDuration">
+                  <option>15 seconds</option>
+                  <option>30 seconds</option>
+                  <option selected>60 seconds</option>
+                  <option>90 seconds</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Tone / ടോൺ</label>
+                <select id="scriptTone">
+                  <option>Fun & Entertaining</option>
+                  <option>Educational</option>
+                  <option>Emotional</option>
+                  <option>Motivational</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Output Language</label>
+                <div class="lang-toggle">
+                  <button class="lang-btn active" id="scriptLangBtn" onclick="toggleScriptLang(this,'ml')">മലയാളം</button>
+                  <button class="lang-btn" onclick="toggleScriptLang(this,'en')">English</button>
+                </div>
+              </div>
+              <button class="btn btn-primary" style="justify-content:center" onclick="generateScript()">
+                <span id="scriptBtnText">✨ Script ഉണ്ടാക്കുക</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">📄 Generated Script</span></div>
+          <div class="card-body">
+            <div id="scriptEmpty" style="text-align:center;padding:40px 0;color:var(--fg3)">
+              <div style="font-size:36px;margin-bottom:10px">✍️</div>
+              <div style="font-size:13px">Topic ഇട്ട് Script Generate ചെയ്യുക</div>
+            </div>
+            <div class="script-output" id="scriptOutput"></div>
+            <div id="scriptActions" hidden style="display:flex;gap:8px;margin-top:12px">
+              <button class="btn btn-primary btn-sm" style="flex:1;justify-content:center">💾 Save</button>
+              <button class="btn btn-ghost btn-sm" onclick="copyScript()">📋 Copy</button>
+              <button class="btn btn-ghost btn-sm" onclick="regenerateScript()">🔄 Again</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TRIM PAGE ═══ -->
+    <div id="page-trim" hidden>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">✂️ Smart Trim</span>
+          <span class="chip chip-purple">AI-powered</span>
+        </div>
+        <div class="card-body">
+          <div class="form-group" style="margin-bottom:16px">
+            <label>Video തിരഞ്ഞെടുക്കുക</label>
+            <select>
+              <option>Kerala Sunrise Reel.mp4 (0:32)</option>
+              <option>Biriyani Recipe Short.mp4 (1:04)</option>
+            </select>
+          </div>
+          <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:16px;margin-bottom:16px">
+            <div style="font-size:12px;color:var(--fg3);margin-bottom:8px">AI Analysis Result:</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:10px;font-size:13px">
+                <span style="background:var(--green-bg);color:var(--green);padding:3px 8px;border-radius:4px;font-size:11px;font-weight:700;flex-shrink:0">BEST 0:00–0:15</span>
+                <span style="color:var(--fg2)">High energy, good lighting — Reel-ന് perfect</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:13px">
+                <span style="background:var(--yellow-bg);color:var(--yellow);padding:3px 8px;border-radius:4px;font-size:11px;font-weight:700;flex-shrink:0">OK 0:15–0:28</span>
+                <span style="color:var(--fg2)">Average — trim ചെയ്യാം</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;font-size:13px">
+                <span style="background:var(--red-bg);color:var(--red);padding:3px 8px;border-radius:4px;font-size:11px;font-weight:700;flex-shrink:0">SKIP 0:28–0:32</span>
+                <span style="color:var(--fg2)">Low quality — delete recommend</span>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-primary" style="flex:1;justify-content:center">✂️ AI Trim Apply ചെയ്യുക</button>
+            <button class="btn btn-ghost">Manual Edit</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ MUSIC PAGE ═══ -->
+    <div id="page-music" hidden>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🎵 Music Suggestion</span>
+          <span class="chip chip-purple">OmniRoute AI</span>
+        </div>
+        <div class="card-body">
+          <div class="form-group" style="margin-bottom:12px">
+            <label>Video Mood / മൂഡ്</label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+              <button class="lang-btn active" onclick="toggleMood(this)">😊 Happy</button>
+              <button class="lang-btn" onclick="toggleMood(this)">😢 Emotional</button>
+              <button class="lang-btn" onclick="toggleMood(this)">🔥 Energetic</button>
+              <button class="lang-btn" onclick="toggleMood(this)">🌿 Calm</button>
+              <button class="lang-btn" onclick="toggleMood(this)">💃 Dance</button>
+              <button class="lang-btn" onclick="toggleMood(this)">🌙 Romantic</button>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="justify-content:center;margin-bottom:16px" onclick="suggestMusic()">
+            🎵 Music Suggest ചെയ്യുക
+          </button>
+          <div id="musicResults" style="display:flex;flex-direction:column;gap:10px">
+            <div class="ai-tool">
+              <div class="tool-icon">🎸</div>
+              <div style="flex:1">
+                <div class="tool-name">Trending Malayalam Song</div>
+                <div class="tool-desc">Happy mood-ന് perfect · Reels-ൽ 2.1M ഉപയോഗം</div>
+              </div>
+              <button class="btn btn-ghost btn-sm">▶ Preview</button>
+            </div>
+            <div class="ai-tool">
+              <div class="tool-icon">🎹</div>
+              <div style="flex:1">
+                <div class="tool-name">Upbeat Instrumental</div>
+                <div class="tool-desc">Copyright free · Happy/Positive vibes</div>
+              </div>
+              <button class="btn btn-ghost btn-sm">▶ Preview</button>
+            </div>
+            <div class="ai-tool">
+              <div class="tool-icon">🥁</div>
+              <div style="flex:1">
+                <div class="tool-name">Kerala Folk Beat</div>
+                <div class="tool-desc">Traditional + Modern mix · Viral potential</div>
+              </div>
+              <button class="btn btn-ghost btn-sm">▶ Preview</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ OMNIROUTE CONFIG PAGE ═══ -->
+    <div id="page-omniroute" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">⚡ OmniRoute Connection</span>
+            <div class="status-dot" id="configStatusDot" style="display:inline-block;margin-left:4px"></div>
+          </div>
+          <div class="card-body">
+            <div class="config-form">
+              <div class="form-group">
+                <label>OmniRoute URL</label>
+                <input type="url" id="omniUrl" placeholder="http://localhost:20128" value="">
+              </div>
+              <div class="form-group">
+                <label>API Key (ഉണ്ടെങ്കിൽ)</label>
+                <input type="password" id="omniKey" placeholder="sk-... (optional)">
+              </div>
+              <div style="display:flex;gap:10px">
+                <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="testConnection()">
+                  <span id="testBtnText">🔌 Test Connection</span>
+                </button>
+                <button class="btn btn-ghost" onclick="saveConfig()">💾 Save</button>
+              </div>
+              <div id="connectionResult" hidden style="padding:10px;border-radius:8px;font-size:12px;text-align:center"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">🤖 AI Model തിരഞ്ഞെടുക്കുക</span></div>
+          <div class="card-body">
+            <div style="font-size:11px;color:var(--fg3);margin-bottom:10px">Caption & Script generation-ന്</div>
+            <div class="model-grid">
+              <div class="model-option selected" onclick="selectModel(this)">
+                <div class="model-name">Gemini 1.5 Flash</div>
+                <div class="model-info">Google · Fast</div>
+                <div class="model-free">🆓 60M tokens/mo</div>
+              </div>
+              <div class="model-option" onclick="selectModel(this)">
+                <div class="model-name">Mistral 7B</div>
+                <div class="model-info">Mistral · Efficient</div>
+                <div class="model-free">🆓 1B tokens/mo</div>
+              </div>
+              <div class="model-option" onclick="selectModel(this)">
+                <div class="model-name">Claude Haiku</div>
+                <div class="model-info">Anthropic · Smart</div>
+                <div class="model-free">💰 Paid</div>
+              </div>
+              <div class="model-option" onclick="selectModel(this)">
+                <div class="model-name">GPT-4o Mini</div>
+                <div class="model-info">OpenAI · Balanced</div>
+                <div class="model-free">💰 Paid</div>
+              </div>
+            </div>
+            <div style="margin-top:12px;padding:10px;background:var(--bg3);border-radius:8px;font-size:11px;color:var(--fg2)">
+              💡 <strong>Tip:</strong> Gemini Flash or Mistral ഉപയോഗിച്ചാൽ Malayalam captions free-ആയി generate ചെയ്യാം!
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ── State ──
+const state = {
+  page: 'dashboard',
+  connected: false,
+  scriptLang: 'ml',
+  selectedModel: 'Gemini 1.5 Flash'
+};
+
+// ── Page Navigation ──
+function showPage(page, navBtn) {
+  document.querySelectorAll('[id^="page-"]').forEach(el => el.hidden = true);
+  document.getElementById('page-' + page).hidden = false;
+
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  if (navBtn) navBtn.classList.add('active');
+
+  const titles = {
+    dashboard: ['ഡാഷ്ബോർഡ്', 'നിങ്ങളുടെ AI Reel Editor'],
+    upload: ['വീഡിയോ അപ്‌ലോഡ്', 'Video അപ്‌ലോഡ് ചെയ്ത് AI process ആക്കുക'],
+    captions: ['Caption Generator', 'AI ഉപയോഗിച്ച് Malayalam/English captions'],
+    script: ['Script Generator', 'AI-generated Reel scripts in Malayalam & English'],
+    trim: ['Smart Trim', 'AI ഉപയോഗിച്ച് best moments identify ചെയ്യുക'],
+    music: ['Music Suggestion', 'Video mood-ന് അനുസരിച്ച് music recommend'],
+    omniroute: ['OmniRoute Settings', 'AI gateway configuration']
+  };
+  document.getElementById('pageTitle').textContent = titles[page][0];
+  document.getElementById('pageSubtitle').textContent = titles[page][1];
+  state.page = page;
+  closeSidebar();
+}
+
+// ── Sidebar ──
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ── Upload ──
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) simulateUpload(file.name);
+}
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) simulateUpload(file.name);
+}
+function simulateUpload(name) {
+  const prog = document.getElementById('uploadProgress');
+  const bar = document.getElementById('uploadBar');
+  const pct = document.getElementById('uploadPct');
+  const fnEl = document.getElementById('uploadFileName');
+  prog.hidden = false;
+  if (name) fnEl.textContent = name;
+  let p = 0;
+  const iv = setInterval(() => {
+    p += Math.random() * 15 + 5;
+    if (p >= 100) { p = 100; clearInterval(iv);
+      pct.textContent = '✅ Done!'; bar.style.background = 'var(--green)'; }
+    else pct.textContent = Math.round(p) + '%';
+    bar.style.width = Math.min(p, 100) + '%';
+  }, 200);
+}
+
+// ── Captions ──
+const malSamples = [
+  ['0:00–0:05', 'ദൈവത്തിന്റെ സ്വന്തം നാട്...'],
+  ['0:05–0:12', 'സൂര്യൻ ഉദിക്കുന്ന ഈ നിമിഷം'],
+  ['0:12–0:20', 'കേരളത്തിന്റെ ഭംഗി ആർക്കും മറക്കാൻ കഴിയില്ല'],
+  ['0:20–0:28', 'Come visit Kerala! 🌴'],
+  ['0:28–0:32', '#Kerala #Travel #Sunrise']
+];
+const engSamples = [
+  ['0:00–0:05', 'Gods Own Country...'],
+  ['0:05–0:12', 'Watching the sunrise rise over Kerala'],
+  ['0:12–0:20', 'The beauty of Kerala is unforgettable'],
+  ['0:20–0:28', 'Come visit Kerala! 🌴'],
+  ['0:28–0:32', '#Kerala #Travel #Sunrise']
+];
+
+// ── Gemini API ──
+async function callGemini(prompt) {
+  let key = '';
+  try { key = localStorage.getItem('gemini_key') || ''; } catch(e) {}
+  if (!key) return null;
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
+      { method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({contents:[{parts:[{text: prompt}]}]}) }
+    );
+    const data = await res.json();
+    if (data.error) return '__ERR__' + data.error.message;
+    return data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+  } catch(e) { return '__ERR__Network error: ' + e.message; }
+}
+
+async function generateCaptions() {
+  const btn = document.getElementById('captionBtnText');
+  const result = document.getElementById('captionResult');
+  const lines = document.getElementById('captionLines');
+  btn.innerHTML = '<span class="spinner"></span> Generating...';
+  const videoSel = document.querySelector('#page-captions select');
+  const video = videoSel ? videoSel.value : 'My Video';
+  const langBtn = document.querySelector('#page-captions .lang-btn.active');
+  const lang = langBtn ? langBtn.textContent.trim() : 'മലയാളം';
+  const isMal = lang.includes('മലയ') || lang.toLowerCase().includes('mal');
+  const prompt = isMal
+    ? `"${video}" എന്ന Instagram Reel-ന് Malayalam-ൽ 5 captions ഉണ്ടാക്കൂ. ഓരോ caption-ഉം timestamp-ഉം text-ഉം ആയി. Format: 0:00–0:05 | caption text. Viral ആകുന്ന style-ൽ.`
+    : `Generate 5 Instagram Reel captions for "${video}" in English. Format: 0:00–0:05 | caption text. Make them viral and engaging.`;
+  const aiResult = await callGemini(prompt);
+  btn.textContent = '✨ Captions Generate ചെയ്യുക';
+  result.style.display = 'block';
+  if (aiResult) {
+    lines.innerHTML = aiResult.split('\n').filter(l => l.trim()).map(l =>
+      `<div style="margin-bottom:6px;line-height:1.6">${l.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`
+    ).join('');
+    document.getElementById('captionPreviewText').innerHTML = 'AI Generated ✨';
+  } else {
+    lines.innerHTML = malSamples.map(([t, l]) =>
+      `<div style="display:flex;gap:8px;margin-bottom:4px"><span style="color:var(--fg3);min-width:70px">${t}</span><span>${l}</span></div>`
+    ).join('') + '<div style="color:var(--yellow);font-size:11px;margin-top:8px">⚠️ Demo mode — API Key save ചെയ്യൂ real AI-ന്</div>';
+    document.getElementById('captionPreviewText').innerHTML = 'കേരളത്തിലെ<br>സൂര്യോദയം ✨';
+  }
+}
+
+function toggleLang(btn) {
+  btn.closest('.lang-toggle').querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function copyCaptions() {
+  const text = malSamples.map(([t, l]) => `${t}  ${l}`).join('\n');
+  navigator.clipboard?.writeText(text).catch(() => {});
+}
+
+// ── Script Generator ──
+let currentLang = 'ml';
+function toggleScriptLang(btn, lang) {
+  btn.closest('.lang-toggle').querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentLang = lang;
+}
+
+const scripts = {
+  ml: (topic, tone) => `
+<div class="scene"><div class="scene-label">🎬 Hook (0–3 sec)</div>
+"${topic || 'കേരള ഭക്ഷണം'} - ഇത് നിങ്ങൾ ഇതുവരെ കണ്ടിട്ടില്ലാത്തത്!"</div>
+<div class="scene"><div class="scene-label">📖 Main Content (3–50 sec)</div>
+${tone === 'Educational' ? '🎓 Did you know that...' : '😊'} ഇന്ന് ഞാൻ ${topic || 'ഈ കാര്യം'} share ചെയ്യുകയാണ്. ഇത് truly amazing ആണ്. നിങ്ങൾക്ക് ഇഷ്ടപ്പെടും, ഉറപ്പ്!</div>
+<div class="scene"><div class="scene-label">🎯 CTA (50–60 sec)</div>
+"ഇത് ഇഷ്ടപ്പെട്ടോ? Like ✨ ചെയ്ത് Friend-നെ Tag ചെയ്യൂ! Follow ചെയ്താൽ ഇനിയും ഇങ്ങനെ content കിട്ടും 🔥"</div>
+<div class="scene"><div class="scene-label">🏷️ Hashtags</div>
+#Kerala #${(topic||'Reel').replace(/\s/g,'')} #Trending #MalayalamContent #Viral</div>`,
+  en: (topic, tone) => `
+<div class="scene"><div class="scene-label">🎬 Hook (0–3 sec)</div>
+"${topic || 'Kerala Food'} - You've never seen this before!"</div>
+<div class="scene"><div class="scene-label">📖 Main Content (3–50 sec)</div>
+Today I'm sharing something truly incredible about ${topic || 'this topic'}. ${tone === 'Educational' ? 'Here are 3 things you must know:' : 'Get ready to be amazed!'} This is going to blow your mind!</div>
+<div class="scene"><div class="scene-label">🎯 CTA (50–60 sec)</div>
+"Did you enjoy this? Drop a ❤️ and tag a friend! Follow for more amazing content every week!"</div>
+<div class="scene"><div class="scene-label">🏷️ Hashtags</div>
+#Kerala #${(topic||'Reel').replace(/\s/g,'')} #Trending #Content #Viral</div>`
+};
+
+async function generateScript() {
+  const topic = document.getElementById('scriptTopic').value || 'Kerala';
+  const tone = document.getElementById('scriptTone').value;
+  const durationEl = document.getElementById('scriptDuration');
+  const duration = durationEl ? durationEl.value : '60 sec';
+  const btn = document.getElementById('scriptBtnText');
+  btn.innerHTML = '<span class="spinner"></span> Generating...';
+  const isMal = currentLang === 'ml';
+  const prompt = isMal
+    ? `"${topic}" വിഷയത്തിൽ ${duration} Instagram Reel-ന് ${tone} tone-ൽ Malayalam-ൽ script ഉണ്ടാക്കൂ. Hook (0-3 sec), Main Content, CTA, Hashtags — ഇങ്ങനെ sections ആക്കൂ. Viral ആകുന്ന style-ൽ.`
+    : `Write a ${duration} Instagram Reel script about "${topic}" in ${tone} tone. Include sections: Hook (0-3 sec), Main Content, CTA, Hashtags. Make it viral.`;
+  const aiResult = await callGemini(prompt);
+  btn.textContent = '✨ Script ഉണ്ടാക്കുക';
+  const output = document.getElementById('scriptOutput');
+  const empty = document.getElementById('scriptEmpty');
+  const actions = document.getElementById('scriptActions');
+  if (aiResult) {
+    output.innerHTML = aiResult
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n\n/g, '</div><div class="scene">')
+      .replace(/\n/g, '<br>');
+    output.innerHTML = '<div class="scene">' + output.innerHTML + '</div>';
+  } else {
+    output.innerHTML = scripts[currentLang](topic, tone) +
+      '<div style="color:var(--yellow);font-size:11px;margin-top:8px">⚠️ Demo mode — API Key save ചെയ്യൂ real AI-ന്</div>';
+  }
+  output.classList.add('show');
+  empty.style.display = 'none';
+  actions.hidden = false;
+  actions.style.display = 'flex';
+}
+
+function copyScript() {
+  const text = document.getElementById('scriptOutput').innerText;
+  navigator.clipboard?.writeText(text).catch(() => {});
+}
+function regenerateScript() { generateScript(); }
+
+// ── Music ──
+function toggleMood(btn) {
+  btn.classList.toggle('active');
+}
+function suggestMusic() { /* Music is already shown as examples */ }
+
+// ── OmniRoute / Gemini Config ──
+function testConnection() {
+  const btn = document.getElementById('testBtnText');
+  const result = document.getElementById('connectionResult');
+  let key = '';
+  try { key = localStorage.getItem('gemini_key') || ''; } catch(e) {}
+  if (!key) {
+    result.hidden = false;
+    result.style.background = 'var(--yellow-bg)';
+    result.style.color = 'var(--yellow)';
+    result.textContent = '⚠️ ആദ്യം API Key save ചെയ്യൂ!';
+    return;
+  }
+  btn.innerHTML = '<span class="spinner"></span> Testing...';
+  result.hidden = false;
+  result.style.background = 'var(--bg3)';
+  result.style.color = 'var(--fg2)';
+  result.textContent = 'Gemini-യുമായി connect ചെയ്യുന്നു...';
+  callGemini('Reply with just the word: connected').then(r => {
+    btn.textContent = '🔌 Test Connection';
+    if (r && !r.startsWith('__ERR__')) {
+      result.style.background = 'var(--green-bg)';
+      result.style.color = 'var(--green)';
+      result.textContent = '✅ Gemini Connected! Real AI ready.';
+      setConnected(true);
+    } else {
+      result.style.background = 'var(--red-bg)';
+      result.style.color = 'var(--red)';
+      const e = r ? r.replace('__ERR__','') : 'Unknown error';
+      if (e.includes('API_KEY_INVALID') || e.includes('invalid')) {
+        result.textContent = '❌ API Key invalid — പുതിയ key ഉണ്ടാക്കൂ';
+      } else if (e.includes('quota') || e.includes('QUOTA')) {
+        result.textContent = '❌ Quota തീർന്നു — നാളെ try ചെയ്യൂ';
+      } else if (e.includes('Network')) {
+        result.textContent = '❌ Internet connection check ചെയ്യൂ';
+      } else {
+        result.textContent = '❌ Error: ' + e.substring(0, 80);
+      }
+    }
+  });
+}
+
+function saveConfig() {
+  const key = document.getElementById('omniKey').value;
+  try {
+    if (key) localStorage.setItem('gemini_key', key);
+  } catch(e) {}
+  const btn = document.querySelector('.config-form .btn-ghost');
+  btn.textContent = '✅ Saved!';
+  setTimeout(() => btn.textContent = '💾 Save', 1500);
+}
+
+function selectModel(el) {
+  document.querySelectorAll('.model-option').forEach(m => m.classList.remove('selected'));
+  el.classList.add('selected');
+  state.selectedModel = el.querySelector('.model-name').textContent;
+}
+
+function setConnected(val) {
+  state.connected = val;
+  const dot = document.getElementById('statusDot');
+  const msg = document.getElementById('statusMsg');
+  const title = document.getElementById('statusTitle');
+  const cdot = document.getElementById('configStatusDot');
+  if (val) {
+    dot.classList.add('connected');
+    if (cdot) cdot.classList.add('connected');
+    msg.textContent = 'Connected ✓';
+    title.textContent = 'OmniRoute';
+  } else {
+    dot.classList.remove('connected');
+    if (cdot) cdot.classList.remove('connected');
+    msg.textContent = 'കണക്ട് ചെയ്തിട്ടില്ല';
+  }
+}
+
+// ── Init ──
+try {
+  const savedKey = localStorage.getItem('gemini_key');
+  if (savedKey) {
+    document.getElementById('omniKey').value = savedKey;
+    setConnected(true);
+  }
+} catch(e) {}
+</script>
